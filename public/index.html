@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>API de Passagens</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Reservas de Passagens</h1>
+
+    <!-- Lista de passagens -->
+    <h2>Lista de Passagens</h2>
+    <ul id="lista-passagens"></ul>
+
+    <!-- Formulário para criar nova reserva -->
+    <h2>Criar nova reserva</h2>
+    <form id="form-reserva">
+      <input type="text" id="destino" placeholder="Destino" required>
+      <input type="number" id="preco" placeholder="Preço" required>
+      <button type="submit">Criar Reserva</button>
+    </form>
+
+    <!-- Mensagem de sucesso -->
+    <div id="mensagem"></div>
+  </div>
+
+  <script>
+    const lista = document.getElementById('lista-passagens');
+    const form = document.getElementById('form-reserva');
+    const mensagem = document.getElementById('mensagem');
+
+    // Função para carregar todas as reservas
+    async function carregarReservas() {
+      const res = await fetch('/reservas');
+      const dados = await res.json();
+      lista.innerHTML = ''; // limpa a lista
+      dados.forEach(r => {
+        const li = document.createElement('li');
+        li.textContent = `ID: ${r.id} | Destino: ${r.destino} | Preço: R$ ${r.preco}`;
+
+        // Botão de remover
+        const btnRemover = document.createElement('button');
+        btnRemover.textContent = 'Remover';
+        btnRemover.style.marginLeft = '10px';
+        btnRemover.addEventListener('click', async () => {
+          const confirm = window.confirm(`Deseja remover a reserva ID ${r.id}?`);
+          if (!confirm) return;
+
+          const resDelete = await fetch(`/reservas/${r.id}`, { method: 'DELETE' });
+          const data = await resDelete.json();
+          mensagem.textContent = data.mensagem;
+
+          carregarReservas(); // Atualiza a lista
+        });
+
+        li.appendChild(btnRemover);
+        lista.appendChild(li);
+      });
+    }
+
+    // Evento do formulário para criar nova reserva
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const destino = document.getElementById('destino').value;
+      const preco = Number(document.getElementById('preco').value);
+
+      const res = await fetch('/reservas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ destino, preco }) // ID é gerado pelo servidor
+      });
+
+      const data = await res.json();
+      mensagem.textContent = data.mensagem;
+
+      form.reset();
+      carregarReservas(); // Atualiza a lista
+    });
+
+    // Carregar as reservas ao abrir a página
+    carregarReservas();
+  </script>
+</body>
+</html>
